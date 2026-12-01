@@ -40,7 +40,6 @@
     background-color: #fafafa;
 }
 
-/* Блок 3 - Синяя рамка */
 .words-block-3 {
     min-height: 200px;
     border: 2px solid #222;
@@ -50,14 +49,12 @@
     overflow: hidden;
 }
 
-/* Контейнер для Блока 1 и 2 */
 .words-bottom {
     display: grid;
     grid-template-columns: 1fr 2fr;
     gap: 20px;
 }
 
-/* Блок 2 - Черная рамка */
 .words-block-2 {
     border: 2px solid #222;
     padding: 15px;
@@ -65,10 +62,9 @@
     display: flex;
     flex-direction: column;
     gap: 10px;
-    align-items: flex-start; /* Чтобы элементы не растягивались */
+    align-items: flex-start;
 }
 
-/* Блок 1 - Красная рамка */
 .words-block-1 {
     border: 2px solid #222;
     padding: 15px;
@@ -77,7 +73,6 @@
     flex-direction: column;
 }
 
-/* Контейнер для слов внутри Блока 1 */
 .block-1-output {
     display: flex;
     flex-wrap: wrap;
@@ -88,7 +83,6 @@
     border-top: 1px dashed #eee;
 }
 
-/* Стили для перетаскиваемых элементов */
 .word-item {
     padding: 8px 14px;
     border-radius: 4px;
@@ -101,14 +95,13 @@
     border: 1px solid rgba(0,0,0,0.1);
     display: inline-block;
     white-space: nowrap;
-    box-sizing: border-box; /* Важно для фиксации ширины */
+    box-sizing: border-box;
 }
 
 .word-item:active {
     cursor: grabbing;
 }
 
-/* Стили для элементов в Блоке 3 (серый цвет) */
 .words-block-3 .word-item {
     background-color: #cccccc !important;
     position: absolute;
@@ -119,7 +112,6 @@
     background-color: #eef2f9;
 }
 
-/* Стили для текста в Блоке 1 */
 .clicked-word {
     font-size: 16px;
     font-weight: 600;

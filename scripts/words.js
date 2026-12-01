@@ -16,7 +16,6 @@ document.addEventListener('DOMContentLoaded', () => {
         return `hsl(${h}, 70%, 80%)`;
     }
 
-    // 1. Парсинг и отрисовка
     function parseAndRender() {
         const str = input.value;
         const tokens = str.split(/[-–]/).map(s => s.trim()).filter(Boolean);
@@ -66,7 +65,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // 2. Проверка пересечения (коллизии)
     function isOverlapping(newEl, newLeft, newTop) {
         const newRect = {
             left: newLeft,
@@ -77,7 +75,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const children = Array.from(block3.children);
         for (let child of children) {
-            if (child === newEl) continue; // Пропускаем сам перетаскиваемый элемент
+            if (child === newEl) continue;
 
             const childRect = {
                 left: parseFloat(child.style.left) || 0,
@@ -86,7 +84,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 bottom: (parseFloat(child.style.top) || 0) + child.offsetHeight
             };
 
-            // Проверка пересечения прямоугольников
             const isOverlap = !(
                 newRect.right < childRect.left ||
                 newRect.left > childRect.right ||
@@ -99,13 +96,11 @@ document.addEventListener('DOMContentLoaded', () => {
         return false;
     }
 
-    // 3. Drag & Drop
     document.addEventListener('dragstart', (e) => {
         if (!e.target.classList.contains('word-item')) return;
         
         draggedElement = e.target;
         
-        // Запоминаем смещение курсора относительно элемента
         const rect = draggedElement.getBoundingClientRect();
         dragOffsetX = e.clientX - rect.left;
         dragOffsetY = e.clientY - rect.top;
@@ -114,7 +109,6 @@ document.addEventListener('DOMContentLoaded', () => {
         e.dataTransfer.effectAllowed = 'move';
     });
 
-    // Над Блоком 3
     block3.addEventListener('dragover', (e) => {
         e.preventDefault();
         block3.classList.add('drag-over');
@@ -123,7 +117,6 @@ document.addEventListener('DOMContentLoaded', () => {
         block3.classList.remove('drag-over');
     });
 
-    // Сброс в Блок 3
     block3.addEventListener('drop', (e) => {
         e.preventDefault();
         block3.classList.remove('drag-over');
@@ -135,20 +128,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const block3Rect = block3.getBoundingClientRect();
         
-        // Вычисляем новые координаты
         let newLeft = e.clientX - block3Rect.left - dragOffsetX;
         let newTop = e.clientY - block3Rect.top - dragOffsetY;
 
-        // Если элемент перетаскивается в Блок 3 впервые (из Блока 2)
         if (el.parentElement !== block3) {
-            el.style.width = el.offsetWidth + 'px'; // Фиксируем ширину
+            el.style.width = el.offsetWidth + 'px'; 
             el.style.position = 'absolute';
             block3.appendChild(el);
         }
 
-        // Проверка на наложение
         if (isOverlapping(el, newLeft, newTop)) {
-            // Если накладывается, оставляем старые координаты (или можно вернуть в Блок 2)
             return; 
         }
 
@@ -156,12 +145,10 @@ document.addEventListener('DOMContentLoaded', () => {
         el.style.top = `${newTop}px`;
     });
 
-    // Над Блоком 2 (для возврата)
     block2.addEventListener('dragover', (e) => {
         e.preventDefault();
     });
 
-    // Сброс в Блок 2 (Возврат)
     block2.addEventListener('drop', (e) => {
         e.preventDefault();
         
@@ -170,7 +157,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const el = document.querySelector(`[data-id="${id}"]`);
         if (!el) return;
 
-        // Сброс стилей
         el.style.position = '';
         el.style.left = '';
         el.style.top = '';
@@ -178,7 +164,6 @@ document.addEventListener('DOMContentLoaded', () => {
         el.style.zIndex = '';
         el.style.backgroundColor = el.dataset.originalColor;
 
-        // Восстановление порядка
         const originalIndex = itemsData.findIndex(item => item.id === id);
         const allItems = Array.from(block2.children);
         let inserted = false;
@@ -196,7 +181,6 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!inserted) block2.appendChild(el);
     });
 
-    // 4. Клик по элементу в Блоке 3
     block3.addEventListener('click', (e) => {
         const el = e.target.closest('.word-item');
         if (!el) return;
@@ -212,7 +196,6 @@ document.addEventListener('DOMContentLoaded', () => {
         block1Output.appendChild(span);
     });
 
-    // 5. Кнопки
     btnParse.addEventListener('click', parseAndRender);
     btnReset.addEventListener('click', () => {
         input.value = '';
