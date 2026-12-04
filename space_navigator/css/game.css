@@ -1,0 +1,620 @@
+/* ========================================================================== */
+/* ИГРОВАЯ АРЕНА И ОБЪЕКТЫ                                                   */
+/* ========================================================================== */
+
+/*
+ * Арена и все её объекты оформлены как плоская 2D-сцена.
+ * Размеры и принцип позиционирования не меняются: JavaScript продолжает
+ * управлять координатами астероидов, снарядов и состоянием станции.
+ */
+#space-navigator .arena {
+  position: relative;
+  min-height: 430px;
+  overflow: hidden;
+  border: 2px solid #40536a;
+  border-radius: 0;
+  background-color: #111d2a;
+  background-image:
+    radial-gradient(circle, #71859a 1px, transparent 1.5px),
+    radial-gradient(circle, #526a82 1px, transparent 1.5px);
+  background-position: 20px 30px, 95px 110px;
+  background-size: 150px 140px, 210px 190px;
+  touch-action: manipulation;
+}
+
+/* Небольшие звёзды — статичный рисунок без свечения и сложных градиентов. */
+#space-navigator .arena-stars {
+  position: absolute;
+  inset: 0;
+  opacity: 0.35;
+  background-image:
+    radial-gradient(1px 1px at 15% 23%, #dce7f0 98%, transparent),
+    radial-gradient(1px 1px at 60% 16%, #dce7f0 98%, transparent),
+    radial-gradient(2px 2px at 78% 68%, #a9bfd2 98%, transparent);
+  background-size: 170px 160px;
+  pointer-events: none;
+}
+
+/* Станция собрана из простых геометрических деталей без объёмного свечения. */
+#space-navigator .station {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 50%;
+  display: block;
+  width: 104px;
+  height: 104px;
+  transform: translate(-50%, -50%);
+  border-radius: 0;
+  background: transparent;
+  filter: none;
+  pointer-events: none;
+  transition: opacity 0.25s;
+}
+
+/* Внешнее кольцо станции — простой неподвижный контур. */
+#space-navigator .station-ring {
+  position: absolute;
+  inset: 8px;
+  border: 4px solid #6c9bb8;
+  border-radius: 0;
+  box-shadow: none;
+  transform: rotate(45deg);
+  animation: none;
+}
+
+/* Центральный корпус станции имеет форму прямоугольного модуля. */
+#space-navigator .station-body {
+  position: absolute;
+  inset: 28px;
+  border: 2px solid #d5e0e8;
+  border-radius: 0;
+  background: #557f9d;
+  box-shadow: none;
+  clip-path: polygon(18% 0, 82% 0, 100% 25%, 100% 75%, 82% 100%, 18% 100%, 0 75%, 0 25%);
+}
+
+/* Боковые панели напоминают солнечные батареи на космическом модуле. */
+#space-navigator .station-wing {
+  position: absolute;
+  top: 40px;
+  width: 30px;
+  height: 24px;
+  border: 2px solid #b8cbd8;
+  background: #355a76;
+  box-shadow: none;
+}
+
+#space-navigator .station-wing-left {
+  left: 0;
+}
+
+#space-navigator .station-wing-right {
+  right: 0;
+}
+
+/* Энергетическое ядро — небольшой контрастный квадрат в центре станции. */
+#space-navigator .station-core {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: 50%;
+  width: 13px;
+  height: 13px;
+  transform: translate(-50%, -50%);
+  border: 2px solid #f5e6a8;
+  border-radius: 0;
+  background: var(--accent);
+  box-shadow: none;
+}
+
+/* При повреждении станция меняет цвет, сохраняя исходные размеры и позицию. */
+#space-navigator .station-damaged {
+  filter: none;
+  opacity: 0.72;
+}
+
+/* Астероид — плоский многоугольник. Курсор и размер остаются прежними. */
+#space-navigator .asteroid {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  padding: 0;
+  border: 2px solid #d6a66c;
+  border-radius: 0;
+  outline-offset: 3px;
+  color: transparent;
+  background: #9a704c;
+  box-shadow: none;
+  appearance: none;
+  clip-path: polygon(24% 0, 76% 7%, 100% 42%, 88% 82%, 55% 100%, 13% 83%, 0 37%);
+  font-size: 0;
+  font-weight: 700;
+  user-select: none;
+  cursor: pointer;
+}
+
+/* Крупный астероид отличается размером и красно-коричневым цветом. */
+#space-navigator .asteroid.large {
+  width: 47px;
+  height: 47px;
+  border-color: #d98b78;
+  background: #a95348;
+  font-size: 0;
+  clip-path: polygon(25% 0, 76% 5%, 100% 35%, 91% 76%, 61% 100%, 18% 88%, 0 43%);
+}
+
+/* Бонусный объект выделен зелёным цветом и более простой формой. */
+#space-navigator .asteroid.bonus {
+  border-color: #a8d59b;
+  background: #5d9b67;
+  box-shadow: none;
+  clip-path: polygon(50% 0, 94% 25%, 94% 75%, 50% 100%, 6% 75%, 6% 25%);
+}
+
+/* Снаряд — маленький прямоугольный пиксель без размытого ореола. */
+#space-navigator .shot {
+  position: absolute;
+  z-index: 3;
+  width: 5px;
+  height: 5px;
+  border-radius: 0;
+  background: #f6df83;
+  box-shadow: none;
+  pointer-events: none;
+}
+
+/* Боковая панель показателей сохраняет прежнюю вертикальную структуру. */
+#space-navigator .side {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+#space-navigator .stat {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #40536a;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+#space-navigator .stat strong {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Полоса здоровья станции — квадратная, без градиента и скруглённых концов. */
+#space-navigator .health {
+  height: 9px;
+  overflow: hidden;
+  margin-top: 8px;
+  border-radius: 0;
+  background: #35475a;
+}
+
+#space-navigator .health-fill {
+  width: 100%;
+  height: 100%;
+  background: var(--green);
+  transition: width 0.2s;
+}
+
+#space-navigator .help {
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+/* Сообщения об игровых событиях остаются над ареной, но без свечения текста. */
+#space-navigator .feedback {
+  position: absolute;
+  z-index: 5;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 700;
+  text-shadow: none;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+#space-navigator .result-score {
+  color: var(--accent);
+  font-size: 50px;
+  font-weight: 700;
+  text-shadow: none;
+}
+
+/* Таймер оформлен в том же стиле, что и состояние станции. */
+#space-navigator .time-meter {
+  height: 9px;
+  overflow: hidden;
+  margin-top: 8px;
+  border-radius: 0;
+  background: #35475a;
+}
+
+#space-navigator .time-fill {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  background: var(--blue);
+  transition: width 0.25s linear, background-color 0.25s;
+}
+
+#space-navigator .time-fill.time-critical {
+  background: var(--danger);
+}
+
+/* Легенда астероидов использует те же цвета и формы, что и игровые объекты. */
+#space-navigator .asteroid-legend {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+#space-navigator .legend-item {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+}
+
+#space-navigator .legend-item strong {
+  display: block;
+  color: var(--text);
+  font-size: 12px;
+}
+
+#space-navigator .legend-item p {
+  margin: 3px 0 0;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+#space-navigator .legend-swatch {
+  width: 19px;
+  height: 19px;
+  margin-top: 2px;
+  border: 2px solid #d6a66c;
+  border-radius: 0;
+  background: #9a704c;
+  clip-path: polygon(24% 0, 76% 7%, 100% 42%, 88% 82%, 55% 100%, 13% 83%, 0 37%);
+}
+
+#space-navigator .legend-swatch.legend-large {
+  width: 22px;
+  height: 22px;
+  border-color: #d98b78;
+  background: #a95348;
+  clip-path: polygon(25% 0, 76% 5%, 100% 35%, 91% 76%, 61% 100%, 18% 88%, 0 43%);
+}
+
+#space-navigator .legend-swatch.legend-bonus {
+  border-color: #a8d59b;
+  background: #5d9b67;
+  clip-path: polygon(50% 0, 94% 25%, 94% 75%, 50% 100%, 6% 75%, 6% 25%);
+}
+
+/* Трещины на большом астероиде сигнализируют о том, что он повреждён. */
+#space-navigator .asteroid.damaged::after {
+  position: absolute;
+  inset: 5px;
+  content: "";
+  border-left: 2px solid #2c1720;
+  border-right: 1px solid #2c1720;
+  background: #2c1720;
+  clip-path: polygon(48% 0, 60% 38%, 100% 52%, 58% 61%, 50% 100%, 40% 62%, 0 48%, 40% 39%);
+  transform: rotate(28deg);
+}
+
+@media (max-width: 720px) {
+  #space-navigator .side {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #space-navigator .arena {
+    min-height: 380px;
+  }
+}
+
+@media (max-width: 420px) {
+  #space-navigator .arena {
+    min-height: 340px;
+  }
+}
+
+
+/* ========================================================================== */
+/* СЕКТОР 2 — ОРБИТАЛЬНЫЙ КОНТРОЛЬ                                           */
+/* ========================================================================== */
+
+/* Сцена занимает ту же игровую арену, что и первый сектор. */
+#space-navigator .orbit-scene {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background-color: #111d2a;
+  background-image:
+    radial-gradient(circle, #71859a 1px, transparent 1.5px),
+    radial-gradient(circle, #526a82 1px, transparent 1.5px);
+  background-position: 20px 30px, 95px 110px;
+  background-size: 150px 140px, 210px 190px;
+}
+
+#space-navigator .orbit-caption {
+  position: absolute;
+  top: 16px;
+  left: 18px;
+  z-index: 1;
+  color: #aab8c7;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+#space-navigator .orbit-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 430px;
+  overflow: visible;
+}
+
+#space-navigator .orbit-track {
+  fill: none;
+  stroke: #53677d;
+  stroke-width: 5;
+  stroke-dasharray: 4 8;
+}
+
+#space-navigator .orbit-target {
+  fill: none;
+  stroke: #f0c75e;
+  stroke-width: 13;
+  stroke-linecap: butt;
+}
+
+#space-navigator .orbit-planet-halo {
+  fill: #263d52;
+  stroke: #58748e;
+  stroke-width: 2;
+}
+
+#space-navigator .orbit-planet {
+  fill: #477b9a;
+  stroke: #a8c3d6;
+  stroke-width: 3;
+}
+
+#space-navigator .orbit-planet-line {
+  fill: none;
+  stroke: #8eb3c9;
+  stroke-width: 5;
+  opacity: 0.7;
+}
+
+#space-navigator .orbit-ship {
+  fill: #f0c75e;
+  stroke: #fff0b5;
+  stroke-width: 2;
+  transform-origin: 0 0;
+}
+
+#space-navigator .orbit-ship circle {
+  fill: #263442;
+  stroke: none;
+}
+
+#space-navigator .orbit-center {
+  fill: #f0c75e;
+}
+
+#space-navigator .orbit-status {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  left: 12px;
+  padding: 8px 10px;
+  border: 1px solid #53677d;
+  color: #f0c75e;
+  background: #172433;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
+
+#space-navigator .orbit-progress {
+  margin-top: 12px;
+}
+
+#space-navigator .orbit-brake {
+  width: 100%;
+  margin-top: 16px;
+  padding: 15px 12px;
+  border-color: #d7a93f;
+  color: #17202a;
+  background: #f0c75e;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+#space-navigator .orbit-brake:hover {
+  background: #f6d982;
+}
+
+@media (max-width: 760px) {
+  #space-navigator .orbit-svg {
+    min-height: 360px;
+  }
+
+  #space-navigator .orbit-status {
+    font-size: 11px;
+  }
+}
+
+/* ========================================================================== */
+/*   СЕКТОР 3 — КОСМИЧЕСКАЯ ТРАССА                                            */
+/* ========================================================================== */
+#space-navigator .route-scene {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 38px 12px 48px;
+  background: #101b29;
+}
+
+#space-navigator .route-caption {
+  position: absolute;
+  top: 13px;
+  left: 16px;
+  z-index: 2;
+  color: #a9bac9;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+#space-navigator .route-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 360px;
+  overflow: visible;
+  touch-action: none;
+  user-select: none;
+}
+
+#space-navigator .route-lane {
+  fill: none;
+  stroke: #34495c;
+  stroke-width: 2;
+  stroke-dasharray: 8 12;
+}
+
+#space-navigator .route-line {
+  fill: none;
+  stroke: #f0c75e;
+  stroke-width: 7;
+  stroke-linecap: square;
+  stroke-linejoin: bevel;
+  pointer-events: none;
+}
+
+#space-navigator .route-ship {
+  fill: #f0c75e;
+  stroke: #fff0b5;
+  stroke-width: 3;
+  pointer-events: none;
+}
+
+#space-navigator .route-ship-nose {
+  fill: #fff0b5;
+  pointer-events: none;
+}
+
+#space-navigator .route-destination rect {
+  fill: #477b9a;
+  stroke: #b7d0df;
+  stroke-width: 4;
+}
+
+#space-navigator .route-destination path {
+  fill: none;
+  stroke: #d7e5ed;
+  stroke-width: 4;
+}
+
+#space-navigator .route-beacon circle:first-child {
+  fill: #1d473e;
+  stroke: #5bd6a0;
+  stroke-width: 5;
+  stroke-dasharray: 5 5;
+}
+
+#space-navigator .route-beacon circle:nth-child(2) {
+  fill: #a7f0c9;
+}
+
+#space-navigator .route-beacon text {
+  fill: #e7fff1;
+  font-size: 13px;
+  font-weight: 800;
+  text-anchor: middle;
+}
+
+#space-navigator .route-beacon.hit circle:first-child {
+  fill: #315d43;
+  stroke: #f0c75e;
+}
+
+#space-navigator .route-hazard {
+  fill: #5b2933;
+  fill-opacity: 0.82;
+  stroke: #e56c75;
+  stroke-width: 4;
+  stroke-dasharray: 6 5;
+}
+
+#space-navigator .route-status {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  left: 12px;
+  padding: 8px 10px;
+  border: 1px solid #53677d;
+  color: #f0c75e;
+  background: #172433;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
+
+#space-navigator .route-progress {
+  margin-top: 12px;
+}
+
+#space-navigator .route-launch,
+#space-navigator .route-clear {
+  width: 100%;
+  margin-top: 10px;
+}
+
+#space-navigator .route-launch {
+  border-color: #d7a93f;
+  color: #17202a;
+  background: #f0c75e;
+  font-weight: 800;
+}
+
+#space-navigator .route-launch:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+@media (max-width: 760px) {
+  #space-navigator .route-scene {
+    padding-right: 4px;
+    padding-left: 4px;
+  }
+
+  #space-navigator .route-svg {
+    min-height: 300px;
+  }
+
+  #space-navigator .route-status {
+    font-size: 10px;
+  }
+}

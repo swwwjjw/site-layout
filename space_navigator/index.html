@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="ru">
+ <head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width,initial-scale=1" name="viewport"/>
+  <title>
+   Космический навигатор
+  </title>
+  <link href="css/main.css" rel="stylesheet"/>
+  <link href="css/menu.css" rel="stylesheet"/>
+  <link href="css/game.css" rel="stylesheet"/>
+  <link href="css/effects.css" rel="stylesheet"/>
+ </head>
+ <body style="margin:0;padding:16px;background:#050812">
+  <div id="space-navigator">
+   <div aria-labelledby="profile-modal-title" aria-modal="true" class="modal-overlay hidden" id="profile-modal" role="dialog">
+    <div class="panel modal-panel">
+     <h2 id="profile-modal-title">
+      Профиль пилота
+     </h2>
+     <p>
+      Вы можете сменить пилота или продолжить работу под текущим профилем.
+     </p>
+     <div class="actions">
+      <button class="btn" id="modal-switch-player" type="button">
+       Сменить пилота
+      </button>
+      <button class="btn secondary" id="modal-cancel" type="button">
+       Отмена
+      </button>
+     </div>
+    </div>
+   </div>
+   <div aria-labelledby="difficulty-modal-title" aria-modal="true" class="modal-overlay hidden" id="difficulty-modal" role="dialog">
+    <div class="panel modal-panel">
+     <h2 id="difficulty-modal-title">
+      Выберите сложность
+     </h2>
+     <p>
+      Уровень сложности меняет темп миссии, скорость корабля и ширину целевой зоны.
+     </p>
+     <div class="difficulty" id="difficulty-picker">
+      <button class="selected" data-difficulty="easy" type="button">
+       Новичок
+      </button>
+      <button data-difficulty="normal" type="button">
+       Пилот
+      </button>
+      <button data-difficulty="expert" type="button">
+       Эксперт
+      </button>
+     </div>
+     <div class="actions">
+      <button class="btn" id="confirm-difficulty" type="button">
+       Начать сектор
+      </button>
+      <button class="btn secondary" id="cancel-difficulty" type="button">
+       Отмена
+      </button>
+     </div>
+    </div>
+   </div>
+   <div aria-hidden="true" class="stars">
+   </div>
+   <main class="screen">
+    <div class="top">
+     <div class="logo">
+      ✦ COSMIC NAVIGATOR
+     </div>
+     <div class="top-actions" id="top-actions">
+      <button class="btn secondary top-action" id="open-rating" type="button">
+       Рейтинг пилотов
+      </button>
+      <button class="btn secondary top-action" id="open-facts" type="button">
+       Коллекция знаний
+      </button>
+      <button class="btn secondary top-action hidden" id="header-back" type="button">
+       Назад
+      </button>
+      <button class="btn secondary top-action hidden" id="pause-button" style="padding:7px 12px" type="button">
+       Пауза
+      </button>
+     </div>
+     <button aria-label="Открыть настройки профиля пилота" class="chip player-chip-button" id="player-chip" type="button">
+      Пилот не выбран
+     </button>
+    </div>
+    <!-- Стартовый экран: ввод позывного и загрузка или создание профиля пилота. -->
+    <section class="center" id="start-screen">
+     <div class="kicker">
+      Аркадная космическая миссия
+     </div>
+     <h1>
+      Космический
+      <br/>
+      навигатор
+     </h1>
+     <p>
+      Пройди три сектора: защищай станцию, рассчитывай орбиты и прокладывай безопасные маршруты.
+     </p>
+     <div class="panel" style="width:min(500px,100%);margin:25px auto 0">
+      <label for="pilot-name" style="display:block;text-align:left;color:var(--muted);font-size:13px;margin-bottom:7px">
+       Имя пилота
+      </label>
+      <input autocomplete="off" class="input" id="pilot-name" maxlength="20" placeholder="Введите уникальный позывной"/>
+      <div class="error" id="login-error" role="alert">
+      </div>
+      <div class="actions">
+       <button class="btn" id="login-button">
+        Начать миссию
+       </button>
+      </div>
+      <p style="font-size:12px;margin:10px 0 0">
+       Прогресс сохраняется в этом браузере.
+      </p>
+     </div>
+    </section>
+    <!-- Центр управления: выбор сектора и доступ к дополнительным разделам. -->
+    <section class="hidden" id="menu-screen" style="padding-top:25px">
+     <div class="kicker">
+      Центр управления
+     </div>
+     <h2>
+      Выберите сектор
+     </h2>
+     <p>
+      Выбери доступный сектор, чтобы приступить к миссии.
+     </p>
+     <div class="grid">
+      <article class="panel sector-card">
+       <div class="sector-icon">
+        🛰️
+       </div>
+       <h3>
+        Сектор 1 · Защита станции
+       </h3>
+       <p>
+        Уничтожай астероиды, не позволяя им повредить станцию.
+       </p>
+       <div class="sector-status" id="sector1-status">
+        Доступен
+       </div>
+       <button class="btn" id="play-sector1" style="margin-top:12px">
+        Войти в сектор
+       </button>
+      </article>
+      <article class="panel sector-card">
+       <div class="sector-icon">
+        🪐
+       </div>
+       <h3>
+        Сектор 2 · Орбитальный контроль
+       </h3>
+       <p>
+        Управляй движением корабля и остановись в целевой зоне.
+       </p>
+       <div class="sector-status" id="sector2-status">
+        🔒 Откроется после сектора 1
+       </div>
+       <button class="btn secondary" id="play-sector2" disabled="" style="margin-top:12px">
+        Войти в сектор
+       </button>
+      </article>
+      <article class="panel sector-card">
+       <div class="sector-icon">
+        🚀
+       </div>
+       <h3>
+        Сектор 3 · Космическая трасса
+       </h3>
+       <p>
+        Рисуй маршрут, собирай маяки и избегай опасных зон.
+       </p>
+       <div class="sector-status" id="sector3-status">
+        🔒 Откроется после сектора 2
+       </div>
+       <button class="btn secondary" id="play-sector3" disabled="" style="margin-top:12px">
+        Войти в сектор
+       </button>
+      </article>
+     </div>
+    </section>
+    <!-- Игровой экран: арена, панель показателей, подсказки и управление паузой. -->
+    <section class="hidden" id="game-screen" style="padding-top:15px">
+     <div class="top">
+      <span id="game-sector-title">
+       Сектор 1 / Защита станции
+      </span>
+     </div>
+     <div class="game-layout">
+      <div aria-label="Игровое поле: нажимайте на астероиды для уничтожения" class="arena" id="arena">
+       <div class="arena-stars">
+       </div>
+       <div class="feedback" id="feedback">
+       </div>
+       <!-- Орбитальная сцена скрыта в первом секторе и включается во втором. -->
+       <div aria-label="Орбитальная трасса" class="orbit-scene hidden" id="orbit-scene">
+        <div class="orbit-caption" id="orbit-caption">ОРБИТАЛЬНЫЙ КОНТРОЛЬ</div>
+        <svg aria-label="Планета, орбита, целевая зона и корабль" class="orbit-svg" id="orbit-svg" viewBox="0 0 600 430" role="img">
+         <circle class="orbit-track" cx="300" cy="215" r="145"></circle>
+         <path class="orbit-target" id="orbit-target" d=""></path>
+         <circle class="orbit-planet-halo" cx="300" cy="215" r="72"></circle>
+         <circle class="orbit-planet" cx="300" cy="215" r="57"></circle>
+         <path class="orbit-planet-line" d="M250 205 Q300 180 350 205 M260 235 Q300 215 340 235"></path>
+         <g id="orbit-ship" class="orbit-ship">
+          <path d="M0 -13 L8 9 L0 5 L-8 9 Z"></path>
+          <circle cx="0" cy="1" r="2.5"></circle>
+         </g>
+         <circle class="orbit-center" cx="300" cy="215" r="4"></circle>
+        </svg>
+        <div class="orbit-status" id="orbit-status" aria-live="polite">Приготовься к торможению</div>
+       </div>
+       <!-- Сцена третьего сектора: маршрут рисуется поверх SVG-поля с маяками и опасностями. -->
+       <div aria-label="Космическая трасса" class="route-scene hidden" id="route-scene">
+        <div class="route-caption">КОСМИЧЕСКАЯ ТРАССА</div>
+        <svg aria-label="Поле построения маршрута от корабля до станции" class="route-svg" id="route-svg" viewBox="0 0 800 500" preserveAspectRatio="none" role="img">
+         <path class="route-lane" d="M70 250 H730"></path>
+         <g id="route-hazards"></g>
+         <g id="route-beacons"></g>
+         <polyline class="route-line" id="route-line" points=""></polyline>
+         <circle class="route-ship" id="route-ship" cx="70" cy="250" r="13"></circle>
+         <path class="route-ship-nose" id="route-ship-nose" d="M82 250 L61 241 L61 259 Z"></path>
+         <g class="route-destination" id="route-destination">
+          <rect x="711" y="225" width="38" height="50"></rect>
+          <path d="M705 238 H755 M705 262 H755"></path>
+         </g>
+        </svg>
+        <div class="route-status" id="route-status" aria-live="polite">Проведи маршрут от корабля до станции через все маяки</div>
+       </div>
+       <div aria-label="Космическая станция" class="station" id="station">
+        <span class="station-ring">
+        </span>
+        <span class="station-body">
+        </span>
+        <span class="station-wing station-wing-left">
+        </span>
+        <span class="station-wing station-wing-right">
+        </span>
+        <span class="station-core">
+        </span>
+       </div>
+       <div class="paused hidden" id="pause-overlay">
+        <div class="panel">
+         <h2>
+          Пауза
+         </h2>
+         <p>
+          Миссия временно остановлена.
+         </p>
+         <div class="actions">
+          <button class="btn" id="resume-button">
+           Продолжить
+          </button>
+          <button class="btn secondary" id="pause-exit">
+           В меню
+          </button>
+         </div>
+        </div>
+       </div>
+      </div>
+      <aside class="side">
+       <div class="panel">
+        <div class="stat">
+         <span>
+          Очки
+         </span>
+         <strong id="score-value">
+          0
+         </strong>
+        </div>
+        <div class="stat">
+         <span>
+          Время
+         </span>
+         <strong id="time-value">
+          45
+         </strong>
+        </div>
+        <div class="time-meter">
+         <div class="time-fill" id="time-fill">
+         </div>
+        </div>
+        <div class="meter-label" id="time-label">
+         45 / 45 сек.
+        </div>
+        <div class="stat">
+         <span>
+          Комбо
+         </span>
+         <strong id="combo-value">
+          ×0
+         </strong>
+        </div>
+        <div class="stat">
+         <span>
+          Астероиды сбиты
+         </span>
+         <strong id="destroyed-value">
+          0
+         </strong>
+        </div>
+        <div style="color:var(--muted);font-size:12px;margin-top:10px">
+         Состояние станции
+        </div>
+        <div class="health">
+         <div class="health-fill" id="health-fill">
+         </div>
+        </div>
+        <div id="health-label" style="font-size:12px;color:var(--muted);margin-top:5px">
+         5 / 5
+        </div>
+        <div class="orbit-progress hidden" id="orbit-progress-wrap">
+         <div class="stat"><span>Задания</span><strong id="orbit-progress">0 / 10</strong></div>
+         <div class="stat"><span>Точные остановки</span><strong id="orbit-successes">0</strong></div>
+         <div class="stat"><span>Текущая точность</span><strong id="orbit-accuracy">—</strong></div>
+        </div>
+        <button class="btn orbit-brake hidden" id="orbit-brake" type="button">ТОРМОЗИТЬ</button>
+        <div class="route-progress hidden" id="route-progress-wrap">
+         <div class="stat"><span>Задания</span><strong id="route-progress">0 / 10</strong></div>
+         <div class="stat"><span>Успешные маршруты</span><strong id="route-successes">0</strong></div>
+         <div class="stat"><span>Маяки пройдены</span><strong id="route-beacons-hit">0</strong></div>
+        </div>
+        <button class="btn route-launch hidden" id="route-launch" type="button" disabled>ЗАПУСТИТЬ КОРАБЛЬ</button>
+        <button class="btn secondary route-clear hidden" id="route-clear" type="button">Очистить маршрут</button>
+       </div>
+       <div class="panel help" id="defense-help">
+        <strong>
+         Легенда астероидов
+        </strong>
+        <div class="asteroid-legend">
+         <div class="legend-item">
+          <span class="legend-swatch legend-normal">
+          </span>
+          <div>
+           <strong>
+            Обычный астероид
+           </strong>
+           <p>
+            Уничтожается одним попаданием. При столкновении отнимает одну единицу прочности станции.
+           </p>
+          </div>
+         </div>
+         <div class="legend-item">
+          <span class="legend-swatch legend-large">
+          </span>
+          <div>
+           <strong>
+            Крупный астероид
+           </strong>
+           <p>
+            Требует двух попаданий. Движется медленнее, но наносит такой же урон при столкновении.
+           </p>
+          </div>
+         </div>
+         <div class="legend-item">
+          <span class="legend-swatch legend-bonus">
+          </span>
+          <div>
+           <strong>
+            Бонусный астероид
+           </strong>
+           <p>
+            Зеленый объект. При уничтожении приносит больше очков.
+           </p>
+          </div>
+         </div>
+        </div>
+       </div>
+       <div class="panel help" id="defense-controls">
+        <strong>Управление</strong>
+        <p style="margin:8px 0 0">Нажимай на астероид, чтобы запустить ракету-перехватчик. Не дай объектам достичь станции.</p>
+       </div>
+       <div class="panel help hidden" id="orbit-help">
+        <strong>Управление</strong>
+        <p style="margin:8px 0 0">Дождись, когда корабль войдёт в отмеченный жёлтым сектор, и нажми «Тормозить» или клавишу Space. После попытки корабль продолжит движение к следующей цели.</p>
+        <p style="margin:8px 0 0">Чем ближе к центру цели остановится корабль, тем выше награда.</p>
+       </div>
+       <div class="panel help hidden" id="route-help">
+        <strong>Управление</strong>
+        <p style="margin:8px 0 0">Зажми левую кнопку мыши или коснись корабля и проведи линию до станции. Маршрут должен пройти через все маяки и не пересекать красные опасные зоны.</p>
+        <p style="margin:8px 0 0">Когда маршрут готов, нажми «Запустить корабль». Его длина и безопасность повлияют на награду.</p>
+       </div>
+      </aside>
+     </div>
+    </section>
+    <!-- Итоги раунда: результат, статистика и карточка разблокированного факта. -->
+    <section class="center hidden" id="result-screen">
+     <div class="kicker" id="result-kicker">
+      Миссия завершена
+     </div>
+     <h2 id="result-title">
+      Сектор пройден
+     </h2>
+     <div class="result-score" id="result-score">
+      0
+     </div>
+     <p id="result-message">
+     </p>
+     <div class="panel" style="width:min(440px,100%);margin:18px auto 0;text-align:left">
+      <div class="stat">
+       <span id="result-destroyed-label">
+        Астероидов уничтожено
+       </span>
+       <strong id="result-destroyed">
+        0
+       </strong>
+      </div>
+      <div class="stat">
+       <span id="result-hits-label">
+        Попаданий по станции
+       </span>
+       <strong id="result-hits">
+        0
+       </strong>
+      </div>
+      <div class="stat">
+       <span>
+        Максимальное комбо
+       </span>
+       <strong id="result-combo">
+        0
+       </strong>
+      </div>
+      <div class="stat">
+       <span>
+        Сложность
+       </span>
+       <strong id="result-difficulty">
+        —
+       </strong>
+      </div>
+     </div>
+     <div class="fact-card hidden" id="reward-fact">
+      <div class="fact-icon" id="reward-icon">
+       🌌
+      </div>
+      <div class="kicker">
+       Факт разблокирован
+      </div>
+      <h3 id="reward-title">
+      </h3>
+      <p id="reward-text">
+      </p>
+     </div>
+     <div class="actions">
+      <button class="btn" id="continue-button">
+       Продолжить
+      </button>
+      <button class="btn secondary" id="retry-button">
+       Повторить сектор
+      </button>
+     </div>
+    </section>
+    <!-- Рейтинг и коллекция знаний являются отдельными экранами приложения. -->
+    <section class="center hidden" id="rating-screen">
+     <div class="kicker">
+      Сводка пилотов
+     </div>
+     <h2>
+      Рейтинг
+     </h2>
+     <p>
+      Локальный рейтинг игроков этого браузера.
+     </p>
+     <div aria-label="Выбор сектора для рейтинга" class="rating-sector-picker" id="rating-sector-picker" role="group">
+      <button class="selected" data-rating-sector="1" type="button">
+       Сектор 1
+      </button>
+      <button class="" data-rating-sector="2" type="button">
+       Сектор 2
+      </button>
+      <button class="" data-rating-sector="3" type="button">
+       Сектор 3
+      </button>
+     </div>
+     <p class="rating-sector-label" id="rating-sector-label">
+      Рейтинг сектора 1 · Защита станции
+     </p>
+     <div class="panel rating-list" id="rating-list">
+     </div>
+    </section>
+    <section class="center hidden" id="facts-screen">
+     <div class="kicker">
+      Астрономическая библиотека
+     </div>
+     <h2>
+      Коллекция знаний
+     </h2>
+     <p>
+      Факты, найденные во время успешного прохождения секторов.
+     </p>
+     <div class="collection-grid" id="facts-grid">
+     </div>
+    </section>
+   </main>
+  </div>
+  <!--
+    Скрипты подключаются в строгом порядке зависимостей.
+    Используются обычные script-теги, поэтому игру можно открыть напрямую
+    через file://, без локального сервера и ES-модулей.
+  -->
+  <script src="js/levels/defense-config.js">
+  </script>
+  <script src="js/data/facts.js">
+  </script>
+  <script src="js/services/storage.js">
+  </script>
+  <script src="js/game.js">
+  </script>
+  <script src="js/main.js">
+  </script>
+ </body>
+</html>
