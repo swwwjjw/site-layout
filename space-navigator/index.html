@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Космический навигатор — браузерная аркадная игра с тремя игровыми секторами.">
+  <title>Космический навигатор</title>
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/menu.css">
+  <link rel="stylesheet" href="css/game.css">
+  <link rel="stylesheet" href="css/effects.css">
+  <script defer src="js/data/facts.js"></script>
+  <script defer src="js/levels/defense-config.js"></script>
+  <script defer src="js/levels/pilot-config.js"></script>
+  <script defer src="js/levels/drop-config.js"></script>
+  <script defer src="js/services/storage.js"></script>
+  <script defer src="js/services/rating.js"></script>
+  <script defer src="js/game.js"></script>
+  <script defer src="js/main.js"></script>
+</head>
+<body>
+  <main class="app-shell">
+    <section id="welcome-screen" class="screen welcome-screen">
+      <div class="welcome-card">
+        <p class="eyebrow">АРКАДНАЯ КОСМИЧЕСКАЯ ИГРА</p>
+        <h1>Космический навигатор</h1>
+        <p class="welcome-text">Выбери сектор, выполни задание и пополни коллекцию знаний.</p>
+        <form id="login-form" class="login-form">
+          <label for="pilot-name">Имя пилота</label>
+          <input id="pilot-name" name="pilotName" type="text" maxlength="24" autocomplete="nickname" placeholder="Например, Космонавт" required>
+          <p id="login-error" class="form-message" aria-live="polite"></p>
+          <button class="button button-primary" type="submit">Начать игру</button>
+        </form>
+      </div>
+    </section>
+
+    <section id="menu-screen" class="screen menu-screen is-hidden">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">ЦЕНТР УПРАВЛЕНИЯ</p>
+          <h1>Космический навигатор</h1>
+        </div>
+        <button id="profile-open" class="button button-secondary">Пилот: <span id="pilot-name-label">—</span></button>
+      </header>
+
+      <nav class="sector-tabs" aria-label="Выбор игрового сектора">
+        <button class="sector-button is-selected" data-sector="defense" aria-pressed="true">1. Защита станции</button>
+        <button class="sector-button" data-sector="pilot" aria-pressed="false">2. Ловкий пилот</button>
+        <button class="sector-button" data-sector="drop" aria-pressed="false">3. Сброс посылки</button>
+      </nav>
+
+      <div class="menu-layout">
+        <section class="mission-panel">
+          <div class="mission-heading">
+            <div>
+              <p class="eyebrow">ВЫБРАННЫЙ СЕКТОР</p>
+              <h2 id="sector-title">Защита станции</h2>
+            </div>
+          </div>
+          <p id="sector-description" class="mission-description">Уничтожай астероиды, приближающиеся к станции. Защити её до окончания таймера.</p>
+          <div class="difficulty-block">
+            <span class="field-title">Уровень сложности</span>
+            <div class="difficulty-options" role="group" aria-label="Уровень сложности">
+              <button class="difficulty-button is-selected" data-difficulty="easy" aria-pressed="true">Лёгкий</button>
+              <button class="difficulty-button" data-difficulty="normal" aria-pressed="false">Средний</button>
+              <button class="difficulty-button" data-difficulty="hard" aria-pressed="false">Сложный</button>
+            </div>
+          </div>
+          <div class="mission-actions">
+            <button id="start-game" class="button button-primary">Начать игру</button>
+            <button id="pause-game" class="button button-secondary" disabled>Пауза</button>
+          </div>
+        </section>
+
+        <section class="play-panel" aria-label="Игровое поле">
+          <div class="playfield-header">
+            <div>
+              <p class="eyebrow">ИГРОВАЯ ЗОНА</p>
+              <h2 id="playfield-title">Защита станции</h2>
+            </div>
+            <div class="game-stats" aria-live="polite">
+              <span>Очки: <b id="score-value">0</b></span>
+              <span>Время: <b id="timer-value">—</b></span>
+              <span>Жизни: <b id="lives-value">—</b></span>
+              <span>Прогресс: <b id="progress-value">—</b></span>
+            </div>
+          </div>
+          <div id="game-field" class="game-field">
+            <div class="star star-one"></div><div class="star star-two"></div><div class="star star-three"></div>
+            <div class="star star-four"></div><div class="star star-five"></div><div class="star star-six"></div>
+            <div class="star star-seven"></div><div class="star star-eight"></div><div class="star star-nine"></div>
+            <div class="star star-ten"></div><div class="star star-eleven"></div><div class="star star-twelve"></div>
+            <div class="star star-thirteen"></div><div class="star star-fourteen"></div><div class="star star-fifteen"></div>
+            <div class="star star-sixteen"></div><div class="star star-seventeen"></div><div class="star star-eighteen"></div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section id="profile-screen" class="screen secondary-screen is-hidden">
+      <header class="subpage-header">
+        <div><p class="eyebrow">ЛИЧНЫЙ КАБИНЕТ</p><h1>Профиль пилота</h1></div>
+        <button class="button button-secondary" data-screen="menu">В меню</button>
+      </header>
+      <div class="content-card">
+        <h2 id="profile-name">Пилот</h2>
+        <p>Здесь будет отображаться статистика прохождения секторов.</p>
+        <div class="profile-stats">
+          <div><span>Всего очков</span><strong id="profile-score">0</strong></div>
+          <div><span>Победы</span><strong id="profile-wins">0</strong></div>
+          <div><span>Сыграно игр</span><strong id="profile-games">0</strong></div>
+        </div>
+        <div class="secondary-actions">
+          <button class="button button-primary" data-screen="rating">Рейтинг пилотов</button>
+          <button class="button button-secondary" data-screen="knowledge">Моя коллекция знаний</button>
+          <button id="change-pilot" class="button button-secondary">Сменить пилота</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="rating-screen" class="screen secondary-screen is-hidden">
+      <header class="subpage-header"><div><p class="eyebrow">ТАБЛИЦА РЕЗУЛЬТАТОВ</p><h1>Рейтинг пилотов</h1></div><button class="button button-secondary" data-screen="profile">Назад</button></header>
+      <div class="content-card scroll-card"><div id="rating-list" class="empty-state">Пока нет сохранённых результатов.</div></div>
+    </section>
+
+    <section id="knowledge-screen" class="screen secondary-screen is-hidden">
+      <header class="subpage-header"><div><p class="eyebrow">АСТРОНОМИЯ</p><h1>Коллекция знаний</h1></div><button class="button button-secondary" data-screen="profile">Назад</button></header>
+      <div class="content-card scroll-card"><div id="facts-list" class="empty-state">Коллекция пока пуста.</div></div>
+    </section>
+
+    <section id="results-screen" class="screen secondary-screen is-hidden">
+      <div class="content-card results-card">
+        <p class="eyebrow">ЗАДАНИЕ ЗАВЕРШЕНО</p><h1 id="result-title">Результат</h1><p id="result-description">Здесь появится итог игрового раунда.</p>
+        <div class="result-score"><span>Набрано очков</span><strong id="result-score">0</strong></div>
+        <button class="button button-primary" data-screen="menu">Вернуться в меню</button>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

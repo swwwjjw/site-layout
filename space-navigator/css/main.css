@@ -1,0 +1,106 @@
+* { box-sizing: border-box; }
+:root {
+  color-scheme: dark;
+  --page: #050505;
+  --panel: #171717;
+  --panel-light: #222222;
+  --line: #333333;
+  --text: #eeeeee;
+  --muted: #b7b7b7;
+  --accent: #f0c419;
+  --accent-dark: #a98508;
+}
+html, body { width: 100%; min-height: 100%; margin: 0; }
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow: hidden;
+  background: var(--page);
+  color: var(--text);
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+}
+button, input { font: inherit; font-weight: 400; }
+button { cursor: pointer; }
+button:disabled { cursor: default; opacity: .5; }
+button:focus-visible, input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.app-shell { width: 100%; height: 100vh; height: 100dvh; padding: 12px; }
+.screen { width: 100%; height: 100%; min-height: 0; }
+.is-hidden { display: none !important; }
+h1, h2, p { margin-top: 0; font-weight: 400; }
+h1 { margin-bottom: 0; font-size: 25px; }
+h2 { margin-bottom: 0; font-size: 19px; }
+.eyebrow { margin-bottom: 6px; color: #d2b63e; font-size: 10px; font-weight: 400; letter-spacing: 1px; }
+.button {
+  min-height: 38px;
+  padding: 8px 13px;
+  border: 0;
+  border-radius: 0;
+  color: #111;
+  background: #d5ad12;
+  font-weight: 400;
+}
+.button-primary { background: #f0c419; }
+.button-secondary { color: var(--text); background: #303030; }
+.welcome-screen { display: grid; place-items: center; }
+.welcome-card, .content-card {
+  width: min(520px, 100%);
+  padding: 25px;
+  border: 0;
+  border-radius: 0;
+  background: var(--panel);
+}
+.welcome-card h1 { margin-bottom: 12px; }
+.welcome-text { max-width: 390px; color: var(--muted); line-height: 1.5; }
+.login-form { display: grid; gap: 9px; margin-top: 25px; }
+.login-form label { font-size: 13px; font-weight: 400; }
+.login-form input {
+  width: 100%;
+  min-height: 40px;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: #080808;
+  color: var(--text);
+}
+.login-form input:focus { box-shadow: inset 0 -2px var(--accent); }
+.form-message { min-height: 16px; margin: 0; color: #e29b9b; font-size: 12px; }
+.secondary-screen { display: flex; flex-direction: column; gap: 15px; max-width: 1100px; margin: 0 auto; }
+.subpage-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.secondary-screen .content-card { width: 100%; min-height: 0; }
+.profile-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 20px 0; }
+.profile-stats div, .result-score {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 13px;
+  border: 0;
+  border-radius: 0;
+  background: #202020;
+}
+.profile-stats span, .result-score span { color: var(--muted); font-size: 12px; }
+.profile-stats strong, .result-score strong { color: var(--accent); font-size: 22px; font-weight: 400; }
+.secondary-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.text-button { padding: 5px 0; border: 0; background: none; color: var(--accent); text-decoration: underline; }
+.muted { color: var(--muted); }
+.scroll-card { overflow: auto; }
+.empty-state { padding: 25px 10px; border: 0; border-radius: 0; background: #202020; color: var(--muted); text-align: center; }
+.results-card { margin: auto; text-align: center; }
+.result-score { width: min(260px, 100%); margin: 22px auto; }
+@media (max-width: 600px) {
+  .app-shell { padding: 8px; }
+  .profile-stats { gap: 5px; }
+  .profile-stats div { padding: 9px 6px; }
+  .profile-stats span { font-size: 10px; }
+  .secondary-actions { display: grid; }
+}
+
+/* В интерфейсе используется единое обычное начертание без жирных акцентов. */
+strong, b, .button, .sector-button, .difficulty-button,
+.sector-button.is-selected, .difficulty-button.is-selected,
+.profile-stats strong, .result-score strong { font-weight: 400 !important; }

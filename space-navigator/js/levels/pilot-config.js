@@ -1,0 +1,48 @@
+/* Настройки сложности сектора «Ловкий пилот». */
+window.PilotConfig = {
+  easy: {
+    targetChargers: 9,
+    duration: 60,
+    lives: 3,
+    asteroidSpeed: 95,
+    spawnInterval: 1500,
+    pointsPerCharger: 10,
+    pointsPerAsteroid: 5,
+    planets: [
+      { orbit: 0.19, speed: 0.42, size: 30, className: "planet-yellow" },
+      { orbit: 0.31, speed: -0.29, size: 35, className: "planet-orange" },
+      { orbit: 0.43, speed: 0.20, size: 40, className: "planet-blue" }
+    ]
+  },
+  normal: {
+    targetChargers: 12,
+    duration: 55,
+    lives: 3,
+    asteroidSpeed: 125,
+    spawnInterval: 1150,
+    pointsPerCharger: 15,
+    pointsPerAsteroid: 7,
+    planets: [
+      { orbit: 0.17, speed: 0.58, size: 35, className: "planet-yellow" },
+      { orbit: 0.27, speed: -0.39, size: 35, className: "planet-orange" },
+      { orbit: 0.37, speed: 0.28, size: 40, className: "planet-blue" },
+      { orbit: 0.46, speed: -0.19, size: 45, className: "planet-red" }
+    ]
+  },
+  hard: {
+    targetChargers: 15,
+    duration: 50,
+    lives: 2,
+    asteroidSpeed: 160,
+    spawnInterval: 850,
+    pointsPerCharger: 20,
+    pointsPerAsteroid: 10,
+    planets: [
+      { orbit: 0.15, speed: 0.72, size: 40, className: "planet-yellow" },
+      { orbit: 0.24, speed: -0.51, size: 40, className: "planet-orange" },
+      { orbit: 0.33, speed: 0.39, size: 45, className: "planet-blue" },
+      { orbit: 0.42, speed: -0.28, size: 50, className: "planet-red" },
+      { orbit: 0.48, speed: 0.17, size: 50, className: "planet-purple" }
+    ]
+  }
+};
