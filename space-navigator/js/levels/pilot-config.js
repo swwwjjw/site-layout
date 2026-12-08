@@ -2,8 +2,8 @@
 window.PilotConfig = {
   easy: {
     targetChargers: 9,
-    duration: 60,
-    lives: 3,
+    duration: 15,
+    lives: 4,
     asteroidSpeed: 95,
     spawnInterval: 1500,
     pointsPerCharger: 20,
@@ -16,7 +16,7 @@ window.PilotConfig = {
   },
   normal: {
     targetChargers: 12,
-    duration: 55,
+    duration: 20,
     lives: 3,
     asteroidSpeed: 125,
     spawnInterval: 1150,
@@ -31,7 +31,7 @@ window.PilotConfig = {
   },
   hard: {
     targetChargers: 15,
-    duration: 50,
+    duration: 20,
     lives: 2,
     asteroidSpeed: 160,
     spawnInterval: 850,

@@ -34,13 +34,6 @@
       }
 
       return profiles.filter(isValidProfile).map((profile) => {
-        // Дополняем старые профили полями, которые появились в новых версиях игры.
-        if (!profile.sectors || typeof profile.sectors !== "object") profile.sectors = {};
-        ["defense", "pilot", "drop"].forEach((sector) => {
-          if (!profile.sectors[sector]) profile.sectors[sector] = { bestScore: 0, completed: 0 };
-          if (typeof profile.sectors[sector].bestScore !== "number") profile.sectors[sector].bestScore = 0;
-          if (typeof profile.sectors[sector].completed !== "number") profile.sectors[sector].completed = 0;
-        });
         if (!Array.isArray(profile.facts)) profile.facts = [];
         if (!Array.isArray(profile.history)) profile.history = [];
         return profile;
