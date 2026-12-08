@@ -6,7 +6,7 @@ window.PilotConfig = {
     lives: 3,
     asteroidSpeed: 95,
     spawnInterval: 1500,
-    pointsPerCharger: 10,
+    pointsPerCharger: 20,
     pointsPerAsteroid: 5,
     planets: [
       { orbit: 0.19, speed: 0.42, size: 30, className: "planet-yellow" },
@@ -20,7 +20,7 @@ window.PilotConfig = {
     lives: 3,
     asteroidSpeed: 125,
     spawnInterval: 1150,
-    pointsPerCharger: 15,
+    pointsPerCharger: 35,
     pointsPerAsteroid: 7,
     planets: [
       { orbit: 0.17, speed: 0.58, size: 35, className: "planet-yellow" },
@@ -35,7 +35,7 @@ window.PilotConfig = {
     lives: 2,
     asteroidSpeed: 160,
     spawnInterval: 850,
-    pointsPerCharger: 20,
+    pointsPerCharger: 50,
     pointsPerAsteroid: 10,
     planets: [
       { orbit: 0.15, speed: 0.72, size: 40, className: "planet-yellow" },

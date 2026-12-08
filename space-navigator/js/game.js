@@ -328,6 +328,7 @@
       gameField.removeEventListener("pointerdown", handlePilotPointerMove);
     }
     document.removeEventListener("keydown", handleDropKeyDown);
+    gameField.removeEventListener("pointerdown", handleDropPointerDown);
     clearField();
 
     if (window.SpaceNavigator) window.SpaceNavigator.showScreen("results");
@@ -761,11 +762,9 @@
     ui.progress.textContent = dropRound + "/" + currentConfig.targetSectors;
   }
 
-  // Обрабатываем пробел: попадание в целевой сектор засчитывает доставку, промах отнимает жизнь.
-  function handleDropKeyDown(event) {
-    if (event.code !== "Space" || activeSector !== "drop" || event.repeat) return;
-    event.preventDefault();
-    if (!isRunning || isPaused) return;
+  // Выполняем попытку доставки посылки.
+  function handleDropAttempt() {
+    if (activeSector !== "drop" || !isRunning || isPaused) return;
 
     // Учитываем кратчайшую разницу углов, в том числе при переходе через 0 и 2π.
     const angleDifference = Math.atan2(
@@ -794,6 +793,20 @@
     }
 
     updateDropInterface();
+  }
+
+  // Управление с компьютера: пробел запускает попытку доставки.
+  function handleDropKeyDown(event) {
+    if (event.code !== "Space" || activeSector !== "drop" || event.repeat) return;
+    event.preventDefault();
+    handleDropAttempt();
+  }
+
+  // Управление на телефонах и планшетах: касание игрового поля запускает ту же попытку.
+  function handleDropPointerDown(event) {
+    if (activeSector !== "drop" || event.button !== 0) return;
+    event.preventDefault();
+    handleDropAttempt();
   }
 
   // Игровой цикл третьего сектора: корабль вращается с постоянным радиусом, время постепенно убывает.
@@ -827,6 +840,7 @@
     showActiveGame();
     createDropScene();
     document.addEventListener("keydown", handleDropKeyDown);
+    gameField.addEventListener("pointerdown", handleDropPointerDown);
     animationId = requestAnimationFrame(dropGameLoop);
   }
 
@@ -843,6 +857,7 @@
     gameField.removeEventListener("pointermove", handlePilotPointerMove);
     gameField.removeEventListener("pointerdown", handlePilotPointerMove);
     document.removeEventListener("keydown", handleDropKeyDown);
+    gameField.removeEventListener("pointerdown", handleDropPointerDown);
     clearField();
 
     ui.score.textContent = "0";
@@ -909,6 +924,7 @@
       gameField.removeEventListener("pointerdown", handlePilotPointerMove);
     }
     document.removeEventListener("keydown", handleDropKeyDown);
+    gameField.removeEventListener("pointerdown", handleDropPointerDown);
     clearField();
     ui.pauseButton.disabled = true;
     ui.pauseButton.textContent = "Пауза";
