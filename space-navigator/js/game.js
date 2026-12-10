@@ -24,20 +24,20 @@
   let elapsedTime = 0;
   let spawnTime = 0;
 
-  // Общий счёт и количество попаданий по станции в первом режиме.
+  // Общий счёт и количество попаданий по ракете в первом режиме.
   let score = 0;
-  let stationHits = 0;
-  let stationX = 0;
-  let stationY = 0;
-  let stationTargetX = 0;
-  let stationTargetY = 0;
+  let rocketHits = 0;
+  let rocketX = 0;
+  let rocketY = 0;
+  let rocketTargetX = 0;
+  let rocketTargetY = 0;
   let asteroidList = [];
   let currentConfig = null;
-  let stationElement = null;
+  let rocketElement = null;
 
   // Данные второго режима. Переменные сгруппированы отдельно от состояния защиты станции,
   // чтобы было проще понять, какие объекты и счётчики относятся к «Ловкому пилоту».
-  let pilotRocket = null;
+  let pilotElement = null;
   let pilotX = 0;
   let pilotY = 0;
   let pilotTargetX = 0;
@@ -46,7 +46,6 @@
   let pilotPlanets = [];
   let pilotCollected = 0;
   let pilotLives = 0;
-  let pilotInvulnerability = 0;
 
   // Состояние третьего сектора: корабль движется по одной круговой орбите вокруг планеты.
   let dropShip = null;
@@ -150,10 +149,10 @@
   }
 
   // Обновляем общий счёт, таймер и оставшуюся прочность станции, если запущен первый сектор.
-  function updateInterface() {
+  function updateDefenseInterface() {
     ui.score.textContent = String(score);
     updateTimer();
-    ui.lives.textContent = String(currentConfig.maxHits - stationHits);
+    ui.lives.textContent = String(currentConfig.maxHits - rocketHits);
     ui.progress.textContent = "—";
   }
 
@@ -167,8 +166,8 @@
     }
 
     asteroidList = [];
-    stationElement = null;
-    pilotRocket = null;
+    rocketElement = null;
+    pilotElement = null;
     pilotChargers = [];
     pilotPlanets = [];
 
@@ -186,7 +185,6 @@
       ? "pilot-object game-asteroid pilot-asteroid"
       : "defense-object game-asteroid defense-asteroid";
     asteroidElement.textContent = "✦";
-    asteroidElement.setAttribute("aria-label", "Уничтожить астероид");
 
     // Точка появления выбирается случайно за одной из четырёх сторон поля.
     const position = getRandomEdgePosition();
@@ -214,7 +212,7 @@
       if (activeSector === "pilot") {
         updatePilotInterface();
       } else {
-        updateInterface();
+        updateDefenseInterface();
       }
     });
 
@@ -242,14 +240,11 @@
 
   // Двигаем все астероиды к текущей цели и передаём последствия столкновения соответствующему сектору.
   function moveAsteroids(deltaTime) {
-    const targetX = activeSector === "pilot" ? pilotX : stationX;
-    const targetY = activeSector === "pilot" ? pilotY : stationY;
+    const targetX = activeSector === "pilot" ? pilotX : rocketX;
+    const targetY = activeSector === "pilot" ? pilotY : rocketY;
 
-    // В первом секторе скорость задана в условных шагах кадра,
-    // а во втором — в пикселях в секунду. Поэтому сохраняем их прежний баланс.
-    const speed = activeSector === "pilot"
-      ? currentConfig.asteroidSpeed * (deltaTime / 1000)
-      : currentConfig.asteroidSpeed * (deltaTime / 16.67);
+    // Вычисляем скорость астероида с выравниванием относительно длины кадра.
+    const speed = currentConfig.asteroidSpeed * (deltaTime / 16.67)
 
     // Копия массива позволяет безопасно удалять астероиды во время перебора.
     asteroidList.slice().forEach((asteroid) => {
@@ -265,21 +260,20 @@
 
         if (activeSector === "pilot") {
           // В режиме пилота астероид отнимает жизнь, но не завершает игру сразу.
-          if (pilotInvulnerability <= 0) {
-            pilotLives -= 1;
-            pilotInvulnerability = 1100;
-            updatePilotInterface();
+          pilotLives -= 1;
+          score = Math.max(0, score - currentConfig.penalty);
+          updatePilotInterface();
 
-            if (pilotLives <= 0) {
-              finishRound(false, "Ракета получила слишком много повреждений.");
-            }
+          if (pilotLives <= 0) {
+            finishRound(false, "Ракета получила слишком много повреждений.");
           }
         } else {
           // В режиме защиты каждое попадание повреждает станцию.
-          stationHits += 1;
-          updateInterface();
+          rocketHits += 1;
+          score = Math.max(0, score - currentConfig.penalty);
+          updateDefenseInterface();
 
-          if (stationHits >= currentConfig.maxHits) {
+          if (rocketHits >= currentConfig.maxHits) {
             finishRound(false, "Станция получила слишком много повреждений.");
           }
         }
@@ -383,15 +377,13 @@
   // ======================================================
   // 2. СЕКТОР 1 — «ЗАЩИТА СТАНЦИИ»
   // ======================================================
-  // В этом разделе находятся только объекты и правила первого сектора.
-  // Общие астероиды, таймер и завершение раунда описаны выше.
+  // В этом разделе находятся объекты и правила первого сектора.
 
   // Создаём ракету, которую игрок должен защищать в первом секторе.
   function createStation() {
-    stationElement = document.createElement("div");
-    stationElement.className = "defense-object pilot-object pilot-rocket defense-rocket";
-    stationElement.setAttribute("aria-label", "Ракета защиты станции");
-    gameField.appendChild(stationElement);
+    rocketElement = document.createElement("div");
+    rocketElement.className = "defense-object pilot-object pilot-rocket defense-rocket";
+    gameField.appendChild(rocketElement);
   }
 
   // Выбираем следующую случайную точку, к которой станция будет плавно перемещаться.
@@ -400,8 +392,8 @@
     const fieldWidth = gameField.clientWidth;
     const fieldHeight = gameField.clientHeight;
 
-    stationTargetX = margin + Math.random() * Math.max(0, fieldWidth - margin * 2);
-    stationTargetY = margin + Math.random() * Math.max(0, fieldHeight - margin * 2);
+    rocketTargetX = margin + Math.random() * Math.max(0, fieldWidth - margin * 2);
+    rocketTargetY = margin + Math.random() * Math.max(0, fieldHeight - margin * 2);
   }
 
   // Перемещаем станцию к выбранной точке с постоянной скоростью и удерживаем её внутри игрового поля.
@@ -410,29 +402,29 @@
     const fieldHeight = gameField.clientHeight;
     const margin = 20;
     const movementSpeed = 85;
-    const dx = stationTargetX - stationX;
-    const dy = stationTargetY - stationY;
-    const distance = getDistance(stationX, stationY, stationTargetX, stationTargetY);
+    const dx = rocketTargetX - rocketX;
+    const dy = rocketTargetY - rocketY;
+    const distance = getDistance(rocketX, rocketY, rocketTargetX, rocketTargetY);
     const step = movementSpeed * (deltaTime / 1000);
 
     if (distance <= step || distance < 1) {
-      stationX = stationTargetX;
-      stationY = stationTargetY;
+      rocketX = rocketTargetX;
+      rocketY = rocketTargetY;
       chooseStationTarget();
     } else {
-      stationX += (dx / distance) * step;
-      stationY += (dy / distance) * step;
+      rocketX += (dx / distance) * step;
+      rocketY += (dy / distance) * step;
     }
 
     // При изменении размера окна координаты остаются внутри видимой области.
-    stationX = limit(stationX, margin, Math.max(margin, fieldWidth - margin));
-    stationY = limit(stationY, margin, Math.max(margin, fieldHeight - margin));
+    rocketX = limit(rocketX, margin, Math.max(margin, fieldWidth - margin));
+    rocketY = limit(rocketY, margin, Math.max(margin, fieldHeight - margin));
 
-    setElementPosition(stationElement, stationX, stationY);
+    setElementPosition(rocketElement, rocketX, rocketY);
   }
 
   // Игровой цикл первого сектора: движение станции, появление астероидов, столкновения и проверка таймера.
-  function gameLoop(timestamp) {
+  function defenseGameLoop(timestamp) {
     if (!isRunning || isPaused) return;
 
     const deltaTime = getFrameDelta(timestamp);
@@ -441,27 +433,25 @@
     updateAsteroidSpawn(deltaTime);
 
     moveAsteroids(deltaTime);
-    updateInterface();
+    updateDefenseInterface();
 
     if (isRunning && elapsedTime >= currentConfig.duration) {
       finishRound(true, "Время вышло. Станция сохранила работоспособность.");
       return;
     }
 
-    if (isRunning) animationId = requestAnimationFrame(gameLoop);
+    if (isRunning) animationId = requestAnimationFrame(defenseGameLoop);
   }
   // ======================================================
   // 3. СЕКТОР 2 — «ЛОВКИЙ ПИЛОТ»
   // ======================================================
   // Здесь находятся ракета, Солнечная система, звёзды и правила второго сектора.
-  // Астероиды и их движение повторно не реализуются — используется общий раздел.
 
   // Создаём ракету и задаём её начальное положение; подключаем управление указателем.
   function createPilotRocket() {
-    pilotRocket = document.createElement("div");
-    pilotRocket.className = "pilot-object pilot-rocket";
-    pilotRocket.setAttribute("aria-label", "Ракета пилота");
-    gameField.appendChild(pilotRocket);
+    pilotElement = document.createElement("div");
+    pilotElement.className = "pilot-object pilot-rocket";
+    gameField.appendChild(pilotElement);
 
     pilotX = 28;
     pilotY = Math.max(28, gameField.clientHeight - 28);
@@ -486,8 +476,8 @@
 
   // Переносим ракету в её текущие координаты на игровом поле.
   function updatePilotRocketPosition() {
-    if (!pilotRocket) return;
-    setElementPosition(pilotRocket, pilotX, pilotY);
+    if (!pilotElement) return;
+    setElementPosition(pilotElement, pilotX, pilotY);
   }
 
   // Один раз размещаем все звёзды в начале раунда; после сбора новые звёзды не создаются.
@@ -502,7 +492,7 @@
       let y = 0;
       let attempts = 0;
 
-      // Стараемся не размещать звёзды слишком близко друг к другу и к ракете.
+      // Стараемся не размещать батарейки слишком близко друг к другу и к ракете.
       do {
         x = margin + Math.random() * Math.max(0, fieldWidth - margin * 2);
         y = margin + Math.random() * Math.max(0, fieldHeight - margin * 2);
@@ -515,7 +505,6 @@
 
       const charger = document.createElement("div");
       charger.className = "pilot-object pilot-charger";
-      charger.setAttribute("aria-label", "Батарейка для сбора");
       setElementPosition(charger, x, y);
       gameField.appendChild(charger);
 
@@ -533,7 +522,6 @@
     const sunElement = document.createElement("div");
     sunElement.className = "pilot-object pilot-sun";
     setElementPosition(sunElement, centerX, centerY);
-    sunElement.setAttribute("aria-label", "Солнце");
     gameField.appendChild(sunElement);
 
     currentConfig.planets.forEach((planetConfig, index) => {
@@ -547,7 +535,6 @@
 
       const planetElement = document.createElement("div");
       planetElement.className = "pilot-object pilot-planet " + planetConfig.className;
-      planetElement.setAttribute("aria-label", "Планета");
       planetElement.style.width = planetConfig.size + "px";
       planetElement.style.height = planetConfig.size + "px";
       gameField.appendChild(planetElement);
@@ -584,7 +571,7 @@
     return getDistance(pilotX, pilotY, x, y) < radius;
   }
 
-  // Обновляем второй сектор: движение ракеты и планет, сбор звёзд, астероиды и временную защиту.
+  // Обновляем второй сектор: движение ракеты и планет, сбор звёзд, астероиды.
   function updatePilotMode(deltaTime) {
     const seconds = deltaTime / 1000;
     const fieldWidth = gameField.clientWidth;
@@ -609,7 +596,7 @@
       }
     }
 
-    // Звёзды остаются на своих местах до тех пор, пока игрок их не соберёт.
+    // Батарейки остаются на своих местах до тех пор, пока игрок их не соберёт.
     pilotChargers = pilotChargers.filter((charger) => {
       if (!isPilotCollision(charger.x, charger.y, 22)) return true;
 
@@ -629,19 +616,9 @@
     // Используем ту же функцию появления астероидов, что и в первом секторе.
     updateAsteroidSpawn(deltaTime);
 
-    // Уменьшаем время временной защиты перед проверкой столкновений.
-    if (pilotInvulnerability > 0) {
-      pilotInvulnerability = Math.max(0, pilotInvulnerability - deltaTime);
-    }
-
     // Движение и столкновения астероидов обрабатывает общая функция первого сектора.
     moveAsteroids(deltaTime);
     if (!isRunning) return;
-
-    // Затемнение показывает, что ракета временно защищена от столкновений с астероидами.
-    if (pilotRocket) {
-      pilotRocket.classList.toggle("is-protected", pilotInvulnerability > 0);
-    }
   }
 
   // Показываем счёт со звёздами, оставшееся время и количество жизней ракеты.
@@ -662,7 +639,6 @@
     pilotCollected = 0;
     pilotLives = currentConfig.lives;
     spawnTime = 0;
-    pilotInvulnerability = 0;
 
     showActiveGame();
 
@@ -718,13 +694,11 @@
 
     dropPlanet = document.createElement("div");
     dropPlanet.className = "drop-object pilot-object pilot-planet planet-blue drop-planet";
-    dropPlanet.setAttribute("aria-label", "Планета назначения");
     setElementPosition(dropPlanet, dropCenterX, dropCenterY);
     gameField.appendChild(dropPlanet);
 
     dropShip = document.createElement("div");
     dropShip.className = "drop-object pilot-object pilot-rocket drop-ship";
-    dropShip.setAttribute("aria-label", "Корабль с посылкой");
     gameField.appendChild(dropShip);
 
     dropShipAngle = -Math.PI / 2;
@@ -776,7 +750,7 @@
     if (isHit) {
       // В прогресс засчитывается только успешная доставка посылки.
       dropRound += 1;
-      score += 100;
+      score += currentConfig.points;
       if (dropRound >= currentConfig.targetSectors) {
         finishRound(true, "Все посылки успешно доставлены на планету!");
         return;
@@ -784,7 +758,8 @@
       chooseDropTarget();
     } else {
       // Промах не уменьшает число нужных доставок, но отнимает жизнь и меняет цель.
-      dropLives -= 1;
+      dropLives -= 1;          
+      score = Math.max(0, score - currentConfig.penalty);
       if (dropLives <= 0) {
         finishRound(false, "Закончились жизни: слишком много неудачных сбросов.");
         return;
@@ -834,8 +809,7 @@
     currentConfig = window.DropConfig[difficulty];
     resetRoundState();
     dropRound = 0;
-    // На высокой сложности остаётся меньше попыток, чем на лёгкой.
-    dropLives = difficulty === "easy" ? 5 : difficulty === "normal" ? 4 : 3;
+    dropLives = currentConfig.lives;
 
     showActiveGame();
     createDropScene();
@@ -891,7 +865,7 @@
     currentConfig = window.DefenseConfig[difficulty];
     resetRoundState();
     spawnTime = 0;
-    stationHits = 0;
+    rocketHits = 0;
 
     showActiveGame();
 
@@ -901,14 +875,14 @@
     createStation();
 
     // Начальная позиция и первая цель выбираются случайно.
-    stationX = gameField.clientWidth / 2;
-    stationY = gameField.clientHeight / 2;
-    setElementPosition(stationElement, stationX, stationY);
+    rocketX = gameField.clientWidth / 2;
+    rocketY = gameField.clientHeight / 2;
+    setElementPosition(rocketElement, rocketX, rocketY);
     chooseStationTarget();
 
-    updateInterface();
+    updateDefenseInterface();
 
-    animationId = requestAnimationFrame(gameLoop);
+    animationId = requestAnimationFrame(defenseGameLoop);
   }
 
   // Полностью останавливаем текущую игру, отключаем управление и удаляем игровые объекты.
@@ -947,7 +921,7 @@
       lastFrameTime = 0;
       const nextFrame = activeSector === "pilot"
         ? pilotGameLoop
-        : activeSector === "drop" ? dropGameLoop : gameLoop;
+        : activeSector === "drop" ? dropGameLoop : defenseGameLoop;
       animationId = requestAnimationFrame(nextFrame);
     }
   }

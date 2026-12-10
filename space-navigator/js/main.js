@@ -55,7 +55,7 @@
   }
 
   // Обновляем информацию о пилоте в меню и на экране профиля.
-  function updatePilotInterface() {
+  function updateInterface() {
     if (!currentPilot) return;
 
     ui.pilotNameLabel.textContent = currentPilot.name;
@@ -66,12 +66,11 @@
   }
 
   // Обновляем выделение кнопок одного набора: выбранная кнопка получает класс
-  // is-selected и aria-pressed="true", остальные кнопки снимают выделение.
+  // is-selected, остальные кнопки снимают выделение.
   function updateSelectedButtons(buttons, dataName, selectedValue) {
     buttons.forEach((button) => {
       const selected = button.dataset[dataName] === selectedValue;
       button.classList.toggle("is-selected", selected);
-      button.setAttribute("aria-pressed", String(selected));
     });
   }
 
@@ -127,7 +126,7 @@
       error.textContent = "Профиль открыт, но браузер не смог сохранить его данные.";
     }
 
-    updatePilotInterface();
+    updateInterface();
     showScreen("menu");
   });
 
@@ -143,7 +142,7 @@
   document.querySelectorAll("[data-screen]").forEach((button) => {
     button.addEventListener("click", () => {
       const destination = button.dataset.screen;
-      if (destination === "profile") updatePilotInterface();
+      if (destination === "profile") updateInterface();
       if (destination === "rating") renderRating();
       if (destination === "knowledge") renderFacts();
       showScreen(destination);
@@ -151,7 +150,7 @@
   });
 
   ui.profileOpen.addEventListener("click", () => {
-    updatePilotInterface();
+    updateInterface();
     showScreen("profile");
   });
 
@@ -256,7 +255,7 @@
     getCurrentSector: () => currentSector,
     getCurrentDifficulty: () => currentDifficulty,
     showScreen,
-    updatePilotInterface,
+    updateInterface,
     setGameActive,
     renderRating,
     renderFacts
