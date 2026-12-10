@@ -1,1 +1,99 @@
-/* Дополнительные эффекты отключены: оформление оставлено простым и статичным. */
+/* Визуальные эффекты игровых событий. */
+
+/* Вспышка и разлетающиеся частицы при уничтожении астероида. */
+.game-effect {
+  position: absolute;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+
+.asteroid-explosion {
+  z-index: 12;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #fff5b5;
+  box-shadow: 0 0 12px 5px rgba(255, 174, 45, .8);
+  animation: asteroid-explosion .48s ease-out forwards;
+}
+
+.asteroid-explosion::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  background: #ffd35a;
+  box-shadow:
+    15px -9px 0 -2px #ffb13b,
+    -14px -8px 0 -2px #fff0a0,
+    13px 12px 0 -2px #ff8c32,
+    -12px 13px 0 -2px #ffbd45,
+    1px -18px 0 -3px #fff0a0,
+    0 18px 0 -3px #ff8c32;
+}
+
+.asteroid-explosion::after {
+  content: "";
+  position: absolute;
+  inset: -12px;
+  border: 2px solid rgba(255, 194, 75, .85);
+  border-radius: 50%;
+}
+
+@keyframes asteroid-explosion {
+  0% { opacity: 1; transform: translate(-50%, -50%) scale(.2) rotate(0deg); }
+  65% { opacity: 1; transform: translate(-50%, -50%) scale(1.15) rotate(35deg); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.65) rotate(70deg); }
+}
+
+/* Посылка летит от корабля к центру планеты. */
+.drop-delivery {
+  z-index: 15;
+  width: 13px;
+  height: 13px;
+  border: 2px solid #fff4bd;
+  border-radius: 3px;
+  background: #ffc94a;
+  box-shadow: 0 0 9px 4px rgba(255, 202, 74, .75);
+  animation: drop-package-flight .65s cubic-bezier(.2, .7, .3, 1) forwards;
+}
+
+@keyframes drop-package-flight {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1) rotate(0deg);
+  }
+  100% {
+    opacity: .25;
+    transform:
+      translate(
+        calc(-50% + var(--delivery-dx)),
+        calc(-50% + var(--delivery-dy))
+      )
+      scale(.35) rotate(180deg);
+  }
+}
+
+/* Короткая вспышка подтверждает прибытие посылки на планету. */
+.drop-arrival {
+  z-index: 14;
+  width: 24px;
+  height: 24px;
+  border: 2px solid rgba(255, 225, 125, .95);
+  border-radius: 50%;
+  box-shadow: 0 0 15px 7px rgba(255, 190, 65, .55);
+  animation: drop-arrival-pulse .45s ease-out forwards;
+}
+
+@keyframes drop-arrival-pulse {
+  from { opacity: 1; transform: translate(-50%, -50%) scale(.25); }
+  to { opacity: 0; transform: translate(-50%, -50%) scale(2.2); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .asteroid-explosion,
+  .drop-delivery,
+  .drop-arrival {
+    animation-duration: .01ms;
+  }
+}

@@ -43,22 +43,29 @@
   let pilotTargetX = 0;
   let pilotTargetY = 0;
   let pilotChargers = [];
+  let pilotChargerTimeLeft = 0;
   let pilotPlanets = [];
   let pilotCollected = 0;
   let pilotLives = 0;
 
-  // Состояние третьего сектора: корабль движется по одной круговой орбите вокруг планеты.
+  // Состояние третьего сектора: корабль переключается между несколькими орбитами.
   let dropShip = null;
   let dropTargetSector = null;
-  let dropOrbit = null;
+  let dropOrbitElements = [];
+  let dropOrbitRadii = [];
   let dropPlanet = null;
   let dropCenterX = 0;
   let dropCenterY = 0;
-  let dropOrbitRadius = 0;
+  let dropCurrentOrbitIndex = 0;
+  let dropTargetOrbitIndex = 0;
+  let dropCurrentRadius = 0;
+  let dropTargetRadius = 0;
   let dropShipAngle = -Math.PI / 2;
   let dropTargetAngle = 0;
   let dropRound = 0;
   let dropLives = 3;
+  let dropCompleting = false;
+  let dropFinishTimeout = null;
 
   // Часто используемые элементы интерфейса сохраняем один раз.
   // Так код не ищет один и тот же элемент в HTML при каждом игровом кадре.
@@ -115,6 +122,15 @@
     element.style.top = y + "px";
   }
 
+  // Поворачиваем ракету по направлению её фактического движения.
+  // В исходном CSS нос ракеты направлен вверх, поэтому добавляем 90 градусов.
+  function setRocketDirection(element, deltaX, deltaY) {
+    if (!element || Math.hypot(deltaX, deltaY) < 0.1) return;
+
+    const angle = Math.atan2(deltaY, deltaX) * 180 / Math.PI + 90;
+    element.style.transform = "translate(-50%, -50%) rotate(" + angle + "deg)";
+  }
+
   // Рассчитываем время между кадрами и обновляем общее время раунда. Большая задержка ограничивается 50 мс.
   function getFrameDelta(timestamp) {
     if (!lastFrameTime) lastFrameTime = timestamp;
@@ -161,7 +177,7 @@
     // Все игровые объекты имеют класс своего режима, поэтому удаляем их одним проходом.
     // Это также удаляет астероиды и станцию — отдельно обходить их массивы не нужно.
     if (gameField) {
-      gameField.querySelectorAll(".defense-object, .pilot-object, .drop-object")
+      gameField.querySelectorAll(".defense-object, .pilot-object, .drop-object, .game-effect")
         .forEach((element) => element.remove());
     }
 
@@ -169,15 +185,26 @@
     rocketElement = null;
     pilotElement = null;
     pilotChargers = [];
+    pilotChargerTimeLeft = 0;
     pilotPlanets = [];
 
     dropShip = null;
     dropTargetSector = null;
-    dropOrbit = null;
+    dropOrbitElements = [];
+    dropOrbitRadii = [];
     dropPlanet = null;
+    dropCurrentOrbitIndex = 0;
+    dropTargetOrbitIndex = 0;
+    dropCurrentRadius = 0;
+    dropTargetRadius = 0;
+    dropCompleting = false;
+    if (dropFinishTimeout !== null) {
+      clearTimeout(dropFinishTimeout);
+      dropFinishTimeout = null;
+    }
   }
 
-  // Создаём общий для двух секторов астероид: выбираем сторону появления и подключаем обработчик уничтожения.
+  // Создаём астероид для первого или второго сектора и подключаем обработчик уничтожения.
   function createAsteroid() {
     const asteroidElement = document.createElement("button");
     asteroidElement.type = "button";
@@ -198,16 +225,25 @@
     setElementPosition(asteroidElement, asteroid.x, asteroid.y);
     gameField.appendChild(asteroidElement);
 
-    // Одинаковое управление: клик мышью или касание уничтожает астероид.
+    // В первом секторе для уничтожения требуется двойное нажатие.
+    // Во втором секторе сохраняется прежнее уничтожение одним нажатием.
+    asteroid.lastPointerDown = 0;
     asteroidElement.addEventListener("pointerdown", (event) => {
       event.preventDefault();
       event.stopPropagation();
       if (!isRunning || isPaused || asteroid.removed) return;
 
+      if (activeSector === "defense") {
+        const currentTime = Date.now();
+        const isDoubleClick = currentTime - asteroid.lastPointerDown <= 350;
+        asteroid.lastPointerDown = isDoubleClick ? 0 : currentTime;
+
+        if (!isDoubleClick) return;
+      }
+
       removeAsteroid(asteroid);
 
       // За уничтожение начисляются очки по настройке выбранного режима.
-      // Название настройки одинаковое в обоих режимах, поэтому начисление очков общее.
       score += currentConfig.pointsPerAsteroid;
       if (activeSector === "pilot") {
         updatePilotInterface();
@@ -219,10 +255,20 @@
     asteroidList.push(asteroid);
   }
 
-  // Удаляем астероид с поля и из общего массива, чтобы он больше не участвовал в движении и столкновениях.
+  // Показываем короткий взрыв в точке, где находился астероид.
+  function createAsteroidExplosion(x, y) {
+    const explosion = document.createElement("div");
+    explosion.className = "game-effect asteroid-explosion";
+    setElementPosition(explosion, x, y);
+    gameField.appendChild(explosion);
+    explosion.addEventListener("animationend", () => explosion.remove(), { once: true });
+  }
+
+  // Удаляем астероид с поля и из массива, предварительно показывая взрыв.
   function removeAsteroid(asteroid) {
     if (asteroid.removed) return;
     asteroid.removed = true;
+    createAsteroidExplosion(asteroid.x, asteroid.y);
     asteroid.element.remove();
     asteroidList = asteroidList.filter((item) => item !== asteroid);
   }
@@ -253,7 +299,7 @@
       const dx = targetX - asteroid.x;
       const dy = targetY - asteroid.y;
       const distance = getDistance(asteroid.x, asteroid.y, targetX, targetY) || 1;
-      const collisionDistance = activeSector === "pilot" ? 25 : 19;
+      const collisionDistance = activeSector === "pilot" ? 28 : 22;
 
       if (distance < collisionDistance) {
         removeAsteroid(asteroid);
@@ -293,6 +339,11 @@
 
     isRunning = false;
     isPaused = false;
+    dropCompleting = false;
+    if (dropFinishTimeout !== null) {
+      clearTimeout(dropFinishTimeout);
+      dropFinishTimeout = null;
+    }
     if (animationId !== null) cancelAnimationFrame(animationId);
     animationId = null;
 
@@ -398,6 +449,8 @@
 
   // Перемещаем станцию к выбранной точке с постоянной скоростью и удерживаем её внутри игрового поля.
   function moveStation(deltaTime) {
+    const previousX = rocketX;
+    const previousY = rocketY;
     const fieldWidth = gameField.clientWidth;
     const fieldHeight = gameField.clientHeight;
     const margin = 20;
@@ -421,6 +474,7 @@
     rocketY = limit(rocketY, margin, Math.max(margin, fieldHeight - margin));
 
     setElementPosition(rocketElement, rocketX, rocketY);
+    setRocketDirection(rocketElement, rocketX - previousX, rocketY - previousY);
   }
 
   // Игровой цикл первого сектора: движение станции, появление астероидов, столкновения и проверка таймера.
@@ -480,36 +534,39 @@
     setElementPosition(pilotElement, pilotX, pilotY);
   }
 
-  // Один раз размещаем все звёзды в начале раунда; после сбора новые звёзды не создаются.
-  function createPilotChargers() {
+  // Создаём одну батарейку в случайном месте игрового поля.
+  // Новая батарейка появляется только после сбора или истечения семи секунд.
+  function createPilotCharger() {
     const margin = 25;
     const fieldWidth = gameField.clientWidth;
     const fieldHeight = gameField.clientHeight;
-    const placedPositions = [];
+    let x = 0;
+    let y = 0;
+    let attempts = 0;
 
-    for (let index = 0; index < currentConfig.targetChargers; index += 1) {
-      let x = 0;
-      let y = 0;
-      let attempts = 0;
+    // Не размещаем батарейку слишком близко к ракете, чтобы игрок успел среагировать.
+    do {
+      x = margin + Math.random() * Math.max(0, fieldWidth - margin * 2);
+      y = margin + Math.random() * Math.max(0, fieldHeight - margin * 2);
+      attempts += 1;
+    } while (attempts < 20 && getDistance(x, y, pilotX, pilotY) < 55);
 
-      // Стараемся не размещать батарейки слишком близко друг к другу и к ракете.
-      do {
-        x = margin + Math.random() * Math.max(0, fieldWidth - margin * 2);
-        y = margin + Math.random() * Math.max(0, fieldHeight - margin * 2);
-        attempts += 1;
-      } while (
-        attempts < 20 &&
-        (getDistance(x, y, pilotX, pilotY) < 55 ||
-          placedPositions.some((position) => getDistance(x, y, position.x, position.y) < 32))
-      );
+    const charger = document.createElement("div");
+    charger.className = "pilot-object pilot-charger";
+    setElementPosition(charger, x, y);
+    gameField.appendChild(charger);
 
-      const charger = document.createElement("div");
-      charger.className = "pilot-object pilot-charger";
-      setElementPosition(charger, x, y);
-      gameField.appendChild(charger);
+    pilotChargers = [{ element: charger, x, y }];
+    pilotChargerTimeLeft = 7000;
+  }
 
-      placedPositions.push({ x, y });
-      pilotChargers.push({ element: charger, x, y });
+  // Удаляем текущую батарейку и сразу создаём следующую, если раунд ещё продолжается.
+  function replacePilotCharger() {
+    pilotChargers.forEach((charger) => charger.element.remove());
+    pilotChargers = [];
+
+    if (isRunning && activeSector === "pilot" && pilotCollected < currentConfig.targetChargers) {
+      createPilotCharger();
     }
   }
 
@@ -578,12 +635,15 @@
     const fieldHeight = gameField.clientHeight;
 
     // Ракета плавно следует за указателем.
+    const previousX = pilotX;
+    const previousY = pilotY;
     const followSpeed = Math.min(1, seconds * 8);
     pilotX += (pilotTargetX - pilotX) * followSpeed;
     pilotY += (pilotTargetY - pilotY) * followSpeed;
     pilotX = limit(pilotX, 18, Math.max(18, fieldWidth - 18));
     pilotY = limit(pilotY, 18, Math.max(18, fieldHeight - 18));
     updatePilotRocketPosition();
+    setRocketDirection(pilotElement, pilotX - previousX, pilotY - previousY);
 
     // Планеты постоянно вращаются вокруг Солнца.
     updatePilotPlanets(deltaTime);
@@ -596,20 +656,28 @@
       }
     }
 
-    // Батарейки остаются на своих местах до тех пор, пока игрок их не соберёт.
-    pilotChargers = pilotChargers.filter((charger) => {
-      if (!isPilotCollision(charger.x, charger.y, 22)) return true;
+    // Отсчитываем время жизни текущей батарейки. DeltaTime не увеличивается на паузе,
+    // поэтому семь секунд игрового времени не проходят, пока игрок остановил раунд.
+    pilotChargerTimeLeft -= deltaTime;
+    if (pilotChargerTimeLeft <= 0) {
+      replacePilotCharger();
+    }
 
+    // На поле находится только одна батарейка: при сборе сразу появляется следующая.
+    const charger = pilotChargers[0];
+    if (charger && isPilotCollision(charger.x, charger.y, 22)) {
       charger.element.remove();
+      pilotChargers = [];
       pilotCollected += 1;
       score += currentConfig.pointsPerCharger;
       updatePilotInterface();
 
       if (pilotCollected >= currentConfig.targetChargers) {
         finishRound(true, "Все батарейки собраны. Отличная работа, пилот!");
+      } else {
+        createPilotCharger();
       }
-      return false;
-    });
+    }
 
     if (!isRunning) return;
 
@@ -644,7 +712,7 @@
 
     createPilotRocket();
     createPilotSolarSystem();
-    createPilotChargers();
+    createPilotCharger();
     updatePilotInterface();
 
     animationId = requestAnimationFrame(pilotGameLoop);
@@ -671,24 +739,38 @@
   // 4. СЕКТОР 3 — «СБРОС ПОСЫЛКИ»
   // ======================================================
 
-  // Создаём планету, круговую орбиту, целевой участок и корабль.
-  // Для корабля повторно используем класс pilot-rocket, чтобы внешний вид совпадал со вторым сектором.
+  // Создаём планету, несколько орбит, целевой участок и корабль.
   function createDropScene() {
     dropCenterX = gameField.clientWidth / 2;
     dropCenterY = gameField.clientHeight / 2;
-    dropOrbitRadius = Math.max(45, Math.min(gameField.clientWidth, gameField.clientHeight) / 2 - 38);
 
-    dropOrbit = document.createElement("div");
-    dropOrbit.className = "drop-object drop-orbit";
-    dropOrbit.style.width = dropOrbitRadius * 2 + "px";
-    dropOrbit.style.height = dropOrbitRadius * 2 + "px";
-    setElementPosition(dropOrbit, dropCenterX, dropCenterY);
-    gameField.appendChild(dropOrbit);
+    const smallestSide = Math.min(gameField.clientWidth, gameField.clientHeight);
+    const outerRadius = Math.max(75, smallestSide / 2 - 38);
+    const orbitCount = currentConfig.orbitCount;
+    const innerRadius = Math.min(outerRadius, Math.max(55, outerRadius * 0.42));
+
+    // Распределяем орбиты равномерно между внутренним и внешним радиусом.
+    for (let index = 0; index < orbitCount; index += 1) {
+      const progress = orbitCount === 1 ? 1 : index / (orbitCount - 1);
+      const radius = innerRadius + (outerRadius - innerRadius) * progress;
+      const orbitElement = document.createElement("div");
+      orbitElement.className = "drop-object drop-orbit";
+      orbitElement.style.width = radius * 2 + "px";
+      orbitElement.style.height = radius * 2 + "px";
+      setElementPosition(orbitElement, dropCenterX, dropCenterY);
+      gameField.appendChild(orbitElement);
+
+      dropOrbitElements.push(orbitElement);
+      dropOrbitRadii.push(radius);
+    }
+
+    dropCurrentOrbitIndex = 0;
+    dropTargetOrbitIndex = 0;
+    dropCurrentRadius = dropOrbitRadii[0];
+    dropTargetRadius = dropCurrentRadius;
 
     dropTargetSector = document.createElement("div");
     dropTargetSector.className = "drop-object drop-target-sector";
-    dropTargetSector.style.width = dropOrbitRadius * 2 + "px";
-    dropTargetSector.style.height = dropOrbitRadius * 2 + "px";
     setElementPosition(dropTargetSector, dropCenterX, dropCenterY);
     gameField.appendChild(dropTargetSector);
 
@@ -702,30 +784,65 @@
     gameField.appendChild(dropShip);
 
     dropShipAngle = -Math.PI / 2;
+    dropCompleting = false;
     chooseDropTarget();
-    updateDropShipPosition();
+    updateDropShipPosition(0);
     updateDropInterface();
   }
 
-  // Выбираем новое положение целевого сектора на той же окружности, по которой летит корабль.
+  // Выбираем случайную орбиту и угол, в котором нужно выполнить доставку.
   function chooseDropTarget() {
+    dropTargetOrbitIndex = Math.floor(Math.random() * dropOrbitRadii.length);
     dropTargetAngle = Math.random() * Math.PI * 2;
+
+    const targetRadius = dropOrbitRadii[dropTargetOrbitIndex];
+    dropTargetSector.style.width = targetRadius * 2 + "px";
+    dropTargetSector.style.height = targetRadius * 2 + "px";
+
     const angleInDegrees = dropTargetAngle * 180 / Math.PI;
-    // CSS conic-gradient отсчитывает угол от верхней точки, поэтому добавляем 90 градусов.
+    // CSS conic-gradient отсчитывает угол от верхней точки, поэтому добавляем 100 градусов.
     dropTargetSector.style.setProperty("--target-start-angle", (angleInDegrees + 100) + "deg");
   }
 
-  // Обновляем координаты корабля по формулам окружности: радиус не меняется ни на одном кадре.
-  function updateDropShipPosition() {
+  // Обновляем координаты корабля и плавно переводим его на выбранную орбиту.
+  function updateDropShipPosition(deltaTime) {
     if (!dropShip) return;
 
-    const x = dropCenterX + Math.cos(dropShipAngle) * dropOrbitRadius;
-    const y = dropCenterY + Math.sin(dropShipAngle) * dropOrbitRadius;
+    const transitionSpeed = Math.min(1, (deltaTime / 1000) * 8);
+    dropCurrentRadius += (dropTargetRadius - dropCurrentRadius) * transitionSpeed;
+    if (Math.abs(dropTargetRadius - dropCurrentRadius) < 0.5) {
+      dropCurrentRadius = dropTargetRadius;
+    }
+
+    const x = dropCenterX + Math.cos(dropShipAngle) * dropCurrentRadius;
+    const y = dropCenterY + Math.sin(dropShipAngle) * dropCurrentRadius;
     setElementPosition(dropShip, x, y);
 
-    // Поворачиваем ракету по касательной к орбите, не меняя её общие CSS-стили.
+    // Поворачиваем ракету по касательной к выбранной орбите.
     const rotation = dropShipAngle * 180 / Math.PI + 180;
     dropShip.style.transform = "translate(-50%, -50%) rotate(" + rotation + "deg)";
+  }
+
+  // Запускаем визуальную анимацию посылки от корабля к планете.
+  function createDropDeliveryEffect() {
+    const startX = dropCenterX + Math.cos(dropShipAngle) * dropCurrentRadius;
+    const startY = dropCenterY + Math.sin(dropShipAngle) * dropCurrentRadius;
+    const packageElement = document.createElement("div");
+    packageElement.className = "game-effect drop-delivery";
+    setElementPosition(packageElement, startX, startY);
+    packageElement.style.setProperty("--delivery-dx", (dropCenterX - startX) + "px");
+    packageElement.style.setProperty("--delivery-dy", (dropCenterY - startY) + "px");
+    gameField.appendChild(packageElement);
+
+    packageElement.addEventListener("animationend", () => {
+      packageElement.remove();
+
+      const arrivalEffect = document.createElement("div");
+      arrivalEffect.className = "game-effect drop-arrival";
+      setElementPosition(arrivalEffect, dropCenterX, dropCenterY);
+      gameField.appendChild(arrivalEffect);
+      arrivalEffect.addEventListener("animationend", () => arrivalEffect.remove(), { once: true });
+    }, { once: true });
   }
 
   // Обновляем счёт, таймер, оставшиеся жизни и номер раунда.
@@ -736,29 +853,39 @@
     ui.progress.textContent = dropRound + "/" + currentConfig.targetSectors;
   }
 
-  // Выполняем попытку доставки посылки.
+  // Выполняем попытку доставки: должны совпасть и целевая орбита, и угол корабля.
   function handleDropAttempt() {
-    if (activeSector !== "drop" || !isRunning || isPaused) return;
+    if (activeSector !== "drop" || !isRunning || isPaused || dropCompleting) return;
 
-    // Учитываем кратчайшую разницу углов, в том числе при переходе через 0 и 2π.
     const angleDifference = Math.atan2(
       Math.sin(dropShipAngle - dropTargetAngle),
       Math.cos(dropShipAngle - dropTargetAngle)
     );
-    const isHit = Math.abs(angleDifference) <= 0.20;
+    const isOnTargetOrbit =
+      dropCurrentOrbitIndex === dropTargetOrbitIndex &&
+      Math.abs(dropCurrentRadius - dropOrbitRadii[dropCurrentOrbitIndex]) < 1;
+    const isHit = isOnTargetOrbit && Math.abs(angleDifference) <= 0.20;
 
     if (isHit) {
-      // В прогресс засчитывается только успешная доставка посылки.
+      createDropDeliveryEffect();
       dropRound += 1;
       score += currentConfig.points;
+
       if (dropRound >= currentConfig.targetSectors) {
-        finishRound(true, "Все посылки успешно доставлены на планету!");
+        // Даём CSS-анимации последней посылки завершиться до показа итогового экрана.
+        dropCompleting = true;
+        dropFinishTimeout = setTimeout(() => {
+          dropFinishTimeout = null;
+          finishRound(true, "Все посылки успешно доставлены на планету!");
+        }, 1150);
+        updateDropInterface();
         return;
       }
+
       chooseDropTarget();
     } else {
-      // Промах не уменьшает число нужных доставок, но отнимает жизнь и меняет цель.
-      dropLives -= 1;          
+      // При промахе корабль остаётся на выбранной орбите, а цель меняется.
+      dropLives -= 1;
       score = Math.max(0, score - currentConfig.penalty);
       if (dropLives <= 0) {
         finishRound(false, "Закончились жизни: слишком много неудачных сбросов.");
@@ -770,9 +897,23 @@
     updateDropInterface();
   }
 
-  // Управление с компьютера: пробел запускает попытку доставки.
+  // Стрелки переключают орбиты, пробел запускает попытку доставки.
   function handleDropKeyDown(event) {
-    if (event.code !== "Space" || activeSector !== "drop" || event.repeat) return;
+    if (activeSector !== "drop" || !isRunning || isPaused || dropCompleting) return;
+
+    if (event.code === "ArrowLeft" || event.code === "ArrowRight") {
+      event.preventDefault();
+      const direction = event.code === "ArrowLeft" ? -1 : 1;
+      dropCurrentOrbitIndex = limit(
+        dropCurrentOrbitIndex + direction,
+        0,
+        dropOrbitRadii.length - 1
+      );
+      dropTargetRadius = dropOrbitRadii[dropCurrentOrbitIndex];
+      return;
+    }
+
+    if (event.code !== "Space" || event.repeat) return;
     event.preventDefault();
     handleDropAttempt();
   }
@@ -784,13 +925,13 @@
     handleDropAttempt();
   }
 
-  // Игровой цикл третьего сектора: корабль вращается с постоянным радиусом, время постепенно убывает.
+  // Игровой цикл третьего сектора: корабль вращается и плавно переходит между орбитами.
   function dropGameLoop(timestamp) {
-    if (!isRunning || isPaused) return;
+    if (!isRunning || isPaused || dropCompleting) return;
 
     const deltaTime = getFrameDelta(timestamp);
     dropShipAngle += currentConfig.orbitSpeed * (deltaTime / 1000);
-    updateDropShipPosition();
+    updateDropShipPosition(deltaTime);
     updateDropInterface();
 
     if (elapsedTime >= currentConfig.duration) {
@@ -810,6 +951,7 @@
     resetRoundState();
     dropRound = 0;
     dropLives = currentConfig.lives;
+    dropCompleting = false;
 
     showActiveGame();
     createDropScene();
