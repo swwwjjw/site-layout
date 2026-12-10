@@ -9,8 +9,8 @@
 
 .asteroid-explosion {
   z-index: 12;
-  width: 10000px;
-  height: 10000px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
   background: #fff5b5;
   box-shadow: 0 0 12px 5px rgba(255, 174, 45, .8);
